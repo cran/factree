@@ -4,16 +4,25 @@
 \alias{plot.FACT}
 \title{Plot a FACT Tree Object}
 \usage{
-\method{plot}{FACT}(x, ...)
+\method{plot}{FACT}(x, ..., cex = 0.8, compact = FALSE, labels = NULL)
 }
 \arguments{
-\item{x}{An object of class `FACT`, typically the result of a call to `FACT()`.}
+\item{x}{An object of class \code{FACT}, returned by \code{FACT()}.}
 
 \item{...}{Additional arguments (not used).}
+
+\item{cex}{Text-size multiplier; the default \code{0.8} uses the standard sizes.}
+
+\item{compact}{Use shorter terminal-node labels.}
+
+\item{labels}{Optional named character vector mapping covariate names to
+short display labels. Unmapped names are shown as supplied in the tree.}
 }
 \value{
-No return value, called for side effects (plotting).
+Invisibly returns the displayed \code{ggplot} object.
 }
 \description{
-Generates a visual plot of the FACT tree structure.
+Draws a vertical tree with a rounded root box, split variables at internal
+nodes, thresholds on branches, and narrow terminal-node boxes. Only terminal
+nodes display sample counts. No caption is added, and outer margins are small.
 }

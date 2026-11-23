@@ -2,116 +2,79 @@
 % Please edit documentation in R/gendata.R
 \name{gendata}
 \alias{gendata}
-\title{Generate Synthetic Group Factor Model Data}
+\title{Generate Covariate-Defined Group Factor Data}
 \usage{
 gendata(
   seed = 1,
   T = 100,
   N = c(100, 100, 100, 100),
   r0 = 2,
-  r = c(2, 2, 2, 2),
-  M = 4,
+  r = rep(2, length(N)),
+  M = length(N),
   sigma = 1,
   p = 10,
   mu = 3,
   type_F = "Independent",
   type_X = "Uniform",
-  type_noise = "Gaussian"
+  type_noise = "Gaussian",
+  local_corr = if (type_F == "Correlated") 0.4 else 0
 )
 }
 \arguments{
-\item{seed}{Integer. Random seed for reproducibility. Default: \code{1}.}
+\item{seed}{Random seed; use \code{NULL} to continue the current RNG stream.}
 
-\item{T}{Integer. Number of time periods (rows in \code{Y}). Default: \code{100}.}
+\item{T}{Number of time periods, at least two.}
 
-\item{N}{Integer vector of length \code{M}. Number of time series per group,
-such that \code{sum(N)} equals the total number of series.
-Default: \code{c(100, 100, 100, 100)}.}
+\item{N}{Positive integer vector of four group sizes.}
 
-\item{r0}{Integer. Number of global factors shared across all groups.
-Default: \code{2}.}
+\item{r0}{Nonnegative number of global factors.}
 
-\item{r}{Integer vector of length \code{M}. Number of local (group-specific)
-factors for each group. Default: \code{c(2, 2, 2, 2)}.}
+\item{r}{Nonnegative integer vector of four local factor counts.}
 
-\item{M}{Integer. Number of groups. Default: \code{4}.}
+\item{M}{Number of groups, inferred from \code{N}; must be four.}
 
-\item{sigma}{Numeric. Standard deviation of the idiosyncratic noise.
-Default: \code{1}.}
+\item{sigma}{Positive noise standard deviation; under heteroscedasticity,
+\eqn{\sigma^2} is the average variance within each group.}
 
-\item{p}{Integer. Number of covariates (columns in \code{X}). Default: \code{10}.}
+\item{p}{Number of covariates, at least three; only the first three define groups.}
 
-\item{mu}{Numeric. Controls separation between group covariate distributions
-when \code{type_X = "Gaussian"}. Larger values yield better-separated groups.
-Default: \code{3}.}
+\item{mu}{Separation parameter for \code{type_X = "Gaussian"}.}
 
-\item{type_F}{Character. Correlation structure for local factors:
-\describe{
-  \item{\code{"Independent"}}{Local factors are independent across groups (default).
-    Each follows an AR(1) process.}
-  \item{\code{"Correlated"}}{Local factors share a common correlation structure
-    across groups.}
-}}
+\item{type_F}{\code{"Independent"} or \code{"Correlated"}, determining the
+default \code{local_corr}. Both use AR(0.5) factors.}
 
-\item{type_X}{Character. Distribution for generating covariates:
-\describe{
-  \item{\code{"Uniform"}}{Groups differ by support on the real line (default).}
-  \item{\code{"Gaussian"}}{Groups differ by mean shifts.}
-}}
+\item{type_X}{\code{"Uniform"} for the manuscript design, or \code{"Gaussian"}
+for overlapping, group-dependent normal covariates.}
 
-\item{type_noise}{Character. Distribution for idiosyncratic errors:
-\describe{
-  \item{\code{"Gaussian"}}{Normal errors (default).}
-  \item{\code{"t3"}}{Heavy-tailed errors from a t-distribution with 3 degrees
-    of freedom, scaled to have the same variance.}
-}}
+\item{type_noise}{\code{"Gaussian"}, \code{"t3"}, or \code{"heteroscedastic"}.}
+
+\item{local_corr}{Common off-diagonal correlation of stacked local-factor
+innovations, in \eqn{[0,1)}. An explicit value overrides \code{type_F}.}
 }
 \value{
-A list containing:
-  \describe{
-    \item{\code{Y}}{A \eqn{T \times N} numeric matrix of time series,
-      where \eqn{N = \sum N_m}.}
-    \item{\code{X}}{A \eqn{N \times p} numeric matrix of covariates.}
-    \item{\code{G}}{The \eqn{T \times r_0} matrix of true global factors.}
-    \item{\code{r0}}{Number of global factors.}
-    \item{\code{r}}{Vector of local factor counts per group.}
-    \item{\code{group}}{Integer vector of length \eqn{N} indicating
-      true group membership (values 1 through \code{M}).}
-  }
+A list with data \code{X}, \code{Y}, group labels \code{group},
+  factors \code{G}, \code{F}, loadings \code{Gamma}, \code{Lambda}, errors
+  \code{E}, factor counts \code{r0}, \code{r}, and \code{noise_variance}.
+  Local-factor columns are ordered by group. Unused loading columns are zero.
+  \code{G0} is an alias of \code{G}.
 }
 \description{
-Generates synthetic time series data with a multi-group factor structure,
-along with associated covariates. Useful for Monte Carlo simulation.
-the \code{\link{FACT}} and \code{\link{COR}} algorithms.
+Generates the four-group simulation design, with unequal group sizes,
+correlated local factors, heavy-tailed or heteroscedastic errors, and
+additional irrelevant covariates.
 }
 \details{
-The data generating process follows a group factor model:
-\deqn{Y_m = G \Lambda_m' + F_m \Gamma_m' + E_m, \quad m = 1, \ldots, M}
-
-where:
-\itemize{
-  \item \eqn{G}: \eqn{T \times r_0} matrix of global factors (shared across groups)
-  \item \eqn{\Lambda_m}: \eqn{N_m \times r_0} global factor loadings for group \eqn{m}
-  \item \eqn{F_m}: \eqn{T \times r_m} matrix of local factors for group \eqn{m}
-  \item \eqn{\Gamma_m}: \eqn{N_m \times r_m} local factor loadings for group \eqn{m}
-  \item \eqn{E_m}: \eqn{T \times N_m} idiosyncratic error matrix
-}
-
-Both global and local factors follow AR(1) processes with coefficient 0.5.
-Factor loadings are drawn from standard normal distributions.
-}
-\note{
-The default covariate generation (\code{type_X = "Uniform"} or \code{"Gaussian"})
-assumes \code{M = 4} groups with a specific hierarchical structure:
-groups 1-2 vs 3-4 are separated by the first covariate, and within each pair,
-groups are separated by additional covariates.
+Factors follow AR(0.5) processes with normal loadings. Errors may be Gaussian,
+standardized t3, or heteroscedastic Gaussian. The covariate design uses four
+groups; heteroscedastic errors require even group sizes.
 }
 \examples{
-data <- gendata(seed = 123, T = 200, N = c(100, 50, 50, 200), r0 = 1, r = c(2, 2, 2, 3), M = 4)
-Y <- data$Y
-X <- data$X
+dat <- gendata(seed = 12345, T = 100, N = c(100, 100, 200, 400), sigma = 2)
+correlated <- gendata(seed = 12345, local_corr = 0.4)
+heavy_tail <- gendata(seed = 12345, type_noise = "t3")
+high_p <- gendata(seed = 12345, p = 100)
+heterogeneous <- gendata(seed = 12345, type_noise = "heteroscedastic")
 }
 \seealso{
-\code{\link{FACT}} for building factor-augmented clustering trees,
-\code{\link{COR}} for correlation-based clustering.
+\code{\link{FACT}}
 }

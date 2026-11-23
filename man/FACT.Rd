@@ -4,100 +4,63 @@
 \alias{FACT}
 \title{Factor-Augmented Clustering Tree}
 \usage{
-FACT(
-  X,
-  Y,
-  r_a = 8,
-  r_b = 4,
-  method = c("threshold", "permutation"),
-  control = list()
-)
+FACT(X, Y, control = list(), rank_method = c("PC2", "BIC1", "BIC3"))
 }
 \arguments{
-\item{X}{A numeric matrix of covariates with dimension \eqn{N \times p},
-where \eqn{N} is the number of time series and \eqn{p} is the number of features.
-Each row corresponds to the covariates for one time series.}
+\item{X}{Finite numeric covariate matrix with dimension \eqn{N \times p}.}
 
-\item{Y}{A numeric matrix of time series data with dimension \eqn{T \times N},
-where \eqn{T} is the length of each series. Each column represents one time series.}
+\item{Y}{Finite numeric time series matrix with dimension \eqn{T \times N}.}
 
-\item{r_a}{A positive integer specifying the number of singular vectors to extract
-from each child node for constructing the projection matrices, default is 8.}
-
-\item{r_b}{A positive integer specifying the number of leading singular values
-to sum for the split statistic. Must satisfy \code{r_b <= r_a}, default is 2.}
-
-\item{method}{Character string specifying the splitting decision rule:
+\item{control}{A list with the following optional entries:
 \describe{
-  \item{\code{"threshold"}}{Uses a data-adaptive threshold based on
-    signal-to-noise ratio estimation. Faster but may be less accurate.
-    Suitable for large datasets.}
-  \item{\code{"permutation"}}{Uses a permutation test for hypothesis testing.
-    More rigorous but computationally intensive.}
+  \item{\code{rank_max}}{Maximum candidate factor rank; default \code{12}.}
+  \item{\code{r_c}}{Comparison rank: \code{NULL} for automatic selection, or a fixed positive integer.}
+  \item{\code{minsplit}}{Minimum parent size for splitting; default \code{90}.}
+  \item{\code{minbucket}}{Minimum child size; default \code{30}.}
+  \item{\code{sep}}{Candidate split stride: a positive integer or \code{"auto"}; default \code{1}.}
+  \item{\code{parallel}}{Parallel split search; default \code{FALSE}.}
+  \item{\code{n_cores}}{Number of workers; \code{NULL} selects automatically.}
+  \item{\code{verbose}}{Print progress; default \code{FALSE}.}
 }}
 
-\item{control}{A list of control parameters for tree construction:
-\describe{
-  \item{\code{minsplit}}{Minimum number of observations required to attempt
-    a split. Default: \code{90}.}
-  \item{\code{minbucket}}{Minimum number of observations in any terminal node.
-    Default: \code{30}.}
-  \item{\code{alpha}}{Significance level for the permutation test
-    (used only when \code{method = "permutation"}). Default: \code{0.01}.}
-  \item{\code{R}}{Number of permutations for the hypothesis test
-    (used only when \code{method = "permutation"}). Default: \code{199}.}
-  \item{\code{sep}}{Controls the density of candidate split points.
-    If \code{"auto"} (default), subsamples candidates when \eqn{n > 800}.
-    If numeric, evaluates every \code{sep} candidate point.}
-  \item{\code{parallel}}{Logical; if \code{TRUE}, enables parallel computation.
-    Default: \code{FALSE}.}
-  \item{\code{n_cores}}{Number of cores for parallel processing.
-    If \code{NULL} (default), uses \code{detectCores() - 1}.}
-}}
+\item{rank_method}{Working-rank criterion: \code{"PC2"} (default, Bai--Ng \eqn{PC_{p2}}),
+\code{"BIC1"}, or Bai--Ng \code{"BIC3"}.}
 }
 \value{
-An object of class \code{"FACT"} containing:
-  \describe{
-    \item{\code{frame}}{A data frame describing the tree structure, with one row
-      per node. Includes split variable, split value, test statistic, and p-value
-      (if applicable). A smaller test statistic indicates stronger evidence of
-      heterogeneous factor structures between child nodes.}
-    \item{\code{membership}}{An integer vector of length \eqn{N} indicating
-      the terminal node assignment for each observation.}
-    \item{\code{control}}{The control parameters used.}
-    \item{\code{terms}}{Metadata including covariate names, data dimensions,
-      and the values of \code{r_a} and \code{r_b}.}
-    \item{\code{method}}{The splitting method used.}
-  }
+An object of class \code{"FACT"} containing \code{frame} (node and
+  split information), \code{diagnostics} (candidate spectra and scores),
+  \code{membership} (terminal node labels), \code{control}, \code{terms},
+  factor estimates \code{G}, \code{F}, and loading estimates \code{Gamma},
+  \code{Lambda}. Local estimates are lists named by terminal node ID.
+  Absent factors and loadings are zero-column matrices.
 }
 \description{
-Builds a binary tree for clustering time series data based on covariates,
-using a group factor model framework. The splitting criterion evaluates
-whether child nodes exhibit distinct factor structures.
+Recursively clusters time series using covariate splits. The comparison rank
+is selected separately at every node from the extrema of averaged-projector
+eigenvalues, or supplied as a fixed positive integer in \code{control$r_c}.
+In automatic mode, an empty qualifying rank set stops the node.
 }
 \details{
-The FACT algorithm clusters time series by recursively partitioning them
-based on their underlying factor structures. At each node, the method:
-\enumerate{
-  \item Searches for the optimal split across all covariates and candidate points.
-  \item Computes a test statistic based on the overlap of factor spaces
-    between the two child nodes.
-  \item Decides whether to split using either a threshold rule or permutation test.
-}
+Each node uses one working rank for both candidate children, selected by PC2
+by default. Splits compare their factor spaces through projector eigenvalues.
+The stopping tolerance uses the PCA residual energy at the selected rank.
+Automatic mode selects the smallest qualifying comparison rank and stops
+when none qualifies. A positive \code{control$r_c} uses a fixed rank instead.
 }
 \examples{
 \donttest{
-data <- gendata(seed = 123, T = 200, N = c(50, 50, 50, 50))
-tree1 <- FACT(data$X, data$Y, r_a = 8, r_b = 4, method = "threshold")
-print(tree1)
+dat <- gendata(seed = 1, T = 60, N = rep(50, 4), p = 3)
+fit <- FACT(dat$X, dat$Y, control = list(sep = 2))
+table(dat$group, fit$membership)
+dim(fit$G)
+lapply(fit$F, dim)
+plot(fit)
 }
-
 }
 \references{
-Hu, J., Li, T., Luo, Z., & Wang, X. Factor-Augmented Clustering Tree for Time Series.
+Bai, J. and Ng, S. (2002). Determining the number of factors in approximate
+factor models. Econometrica, 70(1), 191--221. \doi{10.1111/1468-0262.00273}.
 }
 \seealso{
-\code{\link{COR}} for correlation-based clustering,
-\code{\link{gendata}} for generating synthetic data,
-\code{\link{print.FACT}} and \code{\link{plot.FACT}} for visualization.
+\code{\link{recover_factors}}, \code{\link{print.FACT}}, \code{\link{plot.FACT}}
 }
