@@ -25,16 +25,10 @@ calculate_split_spectrum <- function(Y_L, Y_R, node_rank, K) {
   head(c(spectrum, numeric(K)), K)
 }
 
-# Sum leading eigenvalues of the average child projector.
-#' @importFrom utils head tail
-calculate_split_statistic <- function(Y_L, Y_R, node_rank, r_c) {
-  spectrum <- calculate_split_spectrum(Y_L, Y_R, node_rank, r_c)
-  if (is.null(spectrum)) Inf else sum(spectrum)
-}
-
 # Scan all candidates once. Track extrema and the best cumulative score for
 # every rank, so rank selection and split selection use exactly the same set.
-#' @importFrom foreach foreach %dopar%
+#' @importFrom utils head tail
+#' @importFrom foreach %dopar%
 scan_node_splits <- function(X_node, Y_node, node_rank, K, control) {
   n_node <- ncol(Y_node)
   min_child <- max(control$minbucket, ceiling(n_node * 0.1), node_rank)

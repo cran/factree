@@ -14,7 +14,7 @@ FACT(X, Y, control = list(), rank_method = c("PC2", "BIC1", "BIC3"))
 \item{control}{A list with the following optional entries:
 \describe{
   \item{\code{rank_max}}{Maximum candidate factor rank; default \code{12}.}
-  \item{\code{r_c}}{Comparison rank: \code{NULL} for automatic selection, or a fixed positive integer.}
+  \item{\code{r_c}}{Use \code{NULL} to select the comparison rank at the root (default), or supply a positive integer for the whole tree.}
   \item{\code{minsplit}}{Minimum parent size for splitting; default \code{90}.}
   \item{\code{minbucket}}{Minimum child size; default \code{30}.}
   \item{\code{sep}}{Candidate split stride: a positive integer or \code{"auto"}; default \code{1}.}
@@ -27,25 +27,39 @@ FACT(X, Y, control = list(), rank_method = c("PC2", "BIC1", "BIC3"))
 \code{"BIC1"}, or Bai--Ng \code{"BIC3"}.}
 }
 \value{
-An object of class \code{"FACT"} containing \code{frame} (node and
+An object of class \code{"FACT"},
+  containing \code{frame} (node and
   split information), \code{diagnostics} (candidate spectra and scores),
   \code{membership} (terminal node labels), \code{control}, \code{terms},
   factor estimates \code{G}, \code{F}, and loading estimates \code{Gamma},
   \code{Lambda}. Local estimates are lists named by terminal node ID.
-  Absent factors and loadings are zero-column matrices.
+  Absent factors and loadings are zero-column matrices. \code{terms$r_c}
+  gives the comparison rank, zero for an empty qualifying set, or
+  \code{NA} if a size or covariate restriction precluded root selection.
+  For evaluated splits, \code{frame$lower_eigenvalue} and
+  \code{frame$threshold} record the minimum eigenvalue at the comparison
+  rank and its cutoff. \code{frame$statistic} records the minimum sum used
+  to choose the cut.
 }
 \description{
 Recursively clusters time series using covariate splits. The comparison rank
-is selected separately at every node from the extrema of averaged-projector
-eigenvalues, or supplied as a fixed positive integer in \code{control$r_c}.
-In automatic mode, an empty qualifying rank set stops the node.
+is selected once at the root from averaged-projector eigenvalues, or
+supplied in \code{control$r_c}. All descendants inherit that rank.
 }
 \details{
 Each node uses one working rank for both candidate children, selected by PC2
 by default. Splits compare their factor spaces through projector eigenvalues.
 The stopping tolerance uses the PCA residual energy at the selected rank.
-Automatic mode selects the smallest qualifying comparison rank and stops
-when none qualifies. A positive \code{control$r_c} uses a fixed rank instead.
+In automatic mode the root selects the smallest qualifying rank, using
+the upper and lower eigenvalue extrema across admissible splits. With
+\eqn{\hat{\ell}_0=1}{ell_0 = 1} and a working rank above one, rank one
+qualifies when \eqn{\hat{\ell}_1<1-h\le\hat{u}_1}{ell_1 < 1-h <= u_1}.
+An empty qualifying set makes the root terminal. Given a comparison rank \eqn{k},
+an eligible descendant splits when its working rank exceeds \eqn{k} and the
+minimum \eqn{k}-th eigenvalue across admissible splits is below \eqn{1-5h/3},
+where \eqn{h} is the node's stopping tolerance. With a supplied rank, the
+root uses the cutoff \eqn{1-h}. The chosen split minimises
+the sum of the leading \eqn{k} eigenvalues.
 }
 \examples{
 \donttest{

@@ -55,21 +55,33 @@ recover_factors <- function(Y, membership, rank_max = 12) {
       rank_max < 1 || rank_max != floor(rank_max)) {
     stop("rank_max must be a positive integer.", call. = FALSE)
   }
+  recover_group_factors(Y, membership, rank_max)
+}
+
+recover_group_factors <- function(Y, membership, rank_max, leaf_ranks = NULL) {
   groups <- split(seq_len(ncol(Y)), membership, drop = TRUE)
   M <- length(groups)
   T <- nrow(Y)
   N <- ncol(Y)
-  Psi <- matrix(0, T, T)
+  if (M > 1L) {
+    Psi <- matrix(0, T, T)
+    residual_energy <- 0
+  }
   group_ranks <- numeric(M)
   bases <- vector("list", M)
-  residual_energy <- 0
   for (m in seq_along(groups)) {
     Ym <- Y[, groups[[m]], drop = FALSE]
-    group_ranks[m] <- select_rank(Ym, rank_max, method = "PC2")$rank
+    group_ranks[m] <- if (is.null(leaf_ranks)) {
+      select_rank(Ym, rank_max, method = "PC2")$rank
+    } else {
+      leaf_ranks[[names(groups)[m]]]
+    }
     U <- if (group_ranks[m] > 0) svd(Ym, nu = group_ranks[m], nv = 0)$u else matrix(0, T, 0)
     bases[[m]] <- U
-    Psi <- Psi + tcrossprod(U) / M
-    residual_energy <- residual_energy + sum((Ym - U %*% crossprod(U, Ym))^2)
+    if (M > 1L) {
+      Psi <- Psi + tcrossprod(U) / M
+      residual_energy <- residual_energy + sum((Ym - U %*% crossprod(U, Ym))^2)
+    }
   }
   if (M == 1) {
     G <- sqrt(T) * bases[[1]]
@@ -88,9 +100,9 @@ recover_factors <- function(Y, membership, rank_max = 12) {
   names(F) <- names(Lambda) <- names(groups)
   for (m in seq_along(groups)) {
     Ym <- Y[, groups[[m]], drop = FALSE]
-    residual <- Ym - G %*% crossprod(G, Ym) / T
     local_rank <- group_ranks[m] - ncol(G)
     F[[m]] <- if (local_rank > 0) {
+      residual <- Ym - G %*% crossprod(G, Ym) / T
       sqrt(T) * svd(residual, nu = local_rank, nv = 0)$u
     } else matrix(0, T, 0)
     Lambda[[m]] <- crossprod(Ym, F[[m]]) / T

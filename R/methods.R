@@ -53,7 +53,7 @@ plot.FACT <- function(x, ..., cex = 0.8, compact = FALSE, labels = NULL) {
     stop("labels must be a named character vector.", call. = FALSE)
   }
   # Declare columns used in ggplot2 expressions for package code checks.
-  y <- xend <- yend <- colour <- title <- title_y <- sample <-
+  y <- xend <- yend <- title <- title_y <- sample <-
     label <- label_x <- label_y <- NULL
   nodes <- x$frame
   root_id <- nodes$node_id[!nodes$parent_id %in% nodes$node_id][1L]
@@ -105,8 +105,8 @@ plot.FACT <- function(x, ..., cex = 0.8, compact = FALSE, labels = NULL) {
       colour = "#A0AAB5", linewidth = .45) +
     ggplot2::geom_rect(data = cards,
       ggplot2::aes(xmin = x - .21, xmax = x + .21,
-                   ymin = y - .32, ymax = y + .32, colour = colour),
-      fill = "white", linewidth = .45) +
+                   ymin = y - .32, ymax = y + .32),
+      colour = "#4C6F83", fill = "white", linewidth = .45) +
     ggplot2::scale_colour_identity() +
     ggplot2::annotation_custom(
       grid::roundrectGrob(r = grid::unit(.12, "snpc"),

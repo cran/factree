@@ -117,7 +117,6 @@ gendata <- function(seed = 1, T = 100, N = c(100, 100, 100, 100),
     else {
         E <- sigma * matrix(rnorm(T * n), T, n)
         if (type_noise == "heteroscedastic") {
-            stopifnot(all(N%%2 == 0))
             a <- numeric(n)
             for (m in 1:4) {
                 a[group == m] <- sample(rep(c(0.5, 1.5), each = N[m]/2))
